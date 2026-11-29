@@ -1000,75 +1000,81 @@ RSpec.describe 'Watchlists', type: :request do
       end
 
       it '共有対象の情報だけを表示する' do
-        watchlist = create(
-          :watchlist,
-          user: user,
-          title: '東京ドーム公演',
-          start_at: Time.zone.local(2026, 11, 20, 17, 0),
-          end_at: Time.zone.local(2026, 11, 25, 23, 59),
-          reception_type: :lottery,
-          reception_detail: 'FC1次',
-          url: 'https://example.com',
-          memo: '共有しないメモ',
-          is_done: true
-        )
+        travel_to Time.zone.local(2026, 11, 19, 12, 0) do
+          watchlist = create(
+            :watchlist,
+            user: user,
+            title: '東京ドーム公演',
+            start_at: Time.zone.local(2026, 11, 20, 17, 0),
+            end_at: Time.zone.local(2026, 11, 25, 23, 59),
+            reception_type: :lottery,
+            reception_detail: 'FC1次',
+            url: 'https://example.com',
+            memo: '共有しないメモ',
+            is_done: true
+          )
 
-        watchlist.tag_names = '共有しないタグ'
-        watchlist.save_tags
+          watchlist.tag_names = '共有しないタグ'
+          watchlist.save_tags
 
-        get share_watchlist_path(watchlist)
+          get share_watchlist_path(watchlist)
 
-        expect(response.body).to include('東京ドーム公演')
-        expect(response.body).to include('2026/11/20 17:00')
-        expect(response.body).to include('2026/11/25 23:59')
-        expect(response.body).to include('抽選')
-        expect(response.body).to include('FC1次')
-        expect(response.body).to include('https://example.com')
+          expect(response.body).to include('東京ドーム公演')
+          expect(response.body).to include('2026/11/20 17:00')
+          expect(response.body).to include('2026/11/25 23:59')
+          expect(response.body).to include('抽選')
+          expect(response.body).to include('FC1次')
+          expect(response.body).to include('https://example.com')
 
-        expect(response.body).not_to include('共有しないメモ')
-        expect(response.body).not_to include('共有しないタグ')
-        expect(response.body).not_to include('対応済み')
+          expect(response.body).not_to include('共有しないメモ')
+          expect(response.body).not_to include('共有しないタグ')
+          expect(response.body).not_to include('対応済み')
+        end
       end
 
       it '未設定の項目は共有内容に表示しない' do
-        watchlist = create(
-          :watchlist,
-          user: user,
-          title: 'グッズ販売',
-          start_at: nil,
-          end_at: Time.zone.local(2026, 11, 25, 23, 59),
-          reception_type: :not_set,
-          reception_detail: nil,
-          url: 'https://example.com'
-        )
+        travel_to Time.zone.local(2026, 11, 19, 12, 0) do
+          watchlist = create(
+            :watchlist,
+            user: user,
+            title: 'グッズ販売',
+            start_at: nil,
+            end_at: Time.zone.local(2026, 11, 25, 23, 59),
+            reception_type: :not_set,
+            reception_detail: nil,
+            url: 'https://example.com'
+          )
 
-        get share_watchlist_path(watchlist)
+          get share_watchlist_path(watchlist)
 
-        document = Nokogiri::HTML(response.body)
-        preview = document.at_css('[data-testid="share-preview"]').text
+          document = Nokogiri::HTML(response.body)
+          preview = document.at_css('[data-testid="share-preview"]').text
 
-        expect(preview).to include('グッズ販売')
-        expect(preview).to include('締切')
-        expect(preview).not_to include('開始')
-        expect(preview).not_to include('受付')
+          expect(preview).to include('グッズ販売')
+          expect(preview).to include('締切')
+          expect(preview).not_to include('開始')
+          expect(preview).not_to include('受付')
+        end
       end
 
       it '終了の予定は共有文に終了日時として含める' do
-        watchlist = create(
-          :watchlist,
-          user: user,
-          title: '配信アーカイブ',
-          end_at: Time.zone.local(2026, 11, 25, 23, 59),
-          end_type: :ending
-        )
+        travel_to Time.zone.local(2026, 11, 19, 12, 0) do
+          watchlist = create(
+            :watchlist,
+            user: user,
+            title: '配信アーカイブ',
+            end_at: Time.zone.local(2026, 11, 25, 23, 59),
+            end_type: :ending
+          )
 
-        get share_watchlist_path(watchlist)
+          get share_watchlist_path(watchlist)
 
-        document = Nokogiri::HTML(response.body)
-        share_element = document.at_css('[data-controller="share"]')
-        share_text = share_element['data-share-text-value']
+          document = Nokogiri::HTML(response.body)
+          share_element = document.at_css('[data-controller="share"]')
+          share_text = share_element['data-share-text-value']
 
-        expect(share_text).to include('終了：2026/11/25 23:59')
+          expect(share_text).to include('終了：2026/11/25 23:59')
+        end
       end
     end
 
